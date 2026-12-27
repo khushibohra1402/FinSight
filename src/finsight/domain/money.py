@@ -11,7 +11,7 @@ class InvalidAmountError(ValueError):
     """Raised when a value cannot be used as a transaction amount."""
 
 
-def parse_amount(value: str | Decimal, MAX_AMOUNT: str | Decimal = Decimal("999999999999.99")) -> Decimal:
+def parse_amount(value: str | Decimal, max_amount: str | Decimal = MAX_AMOUNT) -> Decimal:
     """Return a positive amount with exactly two decimal places."""
     if not isinstance(value, (str, Decimal)):
         raise InvalidAmountError(
@@ -21,12 +21,17 @@ def parse_amount(value: str | Decimal, MAX_AMOUNT: str | Decimal = Decimal("9999
         amount = Decimal(value)
     except InvalidOperation:
         raise InvalidAmountError(f"not a number: {value!r}") from None
-    max= Decimal(MAX_AMOUNT)
+    try:
+        max_amount = Decimal(max_amount)
+    except InvalidOperation:
+        raise ValueError(f"max_amount is not a number: {max_amount!r}") from None
+    if not max_amount.is_finite() or max_amount <= 0 or max_amount > MAX_AMOUNT:
+        raise ValueError("Max amount cannot be infinite, negative or greater than limit")
     if not amount.is_finite():
         raise InvalidAmountError("amount must be finite")
     if amount <= 0:
         raise InvalidAmountError("amount must be greater than zero")
-    if amount > max:
+    if amount > max_amount:
         raise InvalidAmountError("amount is too large")
     exp = amount.as_tuple().exponent
     if isinstance(exp, int) and exp < -2:
