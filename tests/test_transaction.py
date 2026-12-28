@@ -1,0 +1,71 @@
+from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
+from uuid import uuid4
+from typing import Any
+
+import pytest
+
+from finsight.domain.money import InvalidAmountError
+from finsight.domain.transaction import (
+    InvalidTransactionError,
+    Transaction,
+    TransactionType,
+)
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def make(**overrides: Any) -> Transaction:
+    details: dict[str, Any] = {
+        "account_id": uuid4(),
+        "type": TransactionType.EXPENSE,
+        "amount": "500",
+        "currency": "inr",
+        "occurred_at": datetime(2026, 12, 27, 10, 0, tzinfo=IST),
+    }
+    return Transaction(**(details | overrides))
+
+
+def test_stores_time_in_utc() -> None:
+    assert make().occurred_at == datetime(2026, 12, 27, 4, 30, tzinfo=UTC)
+    assert make().occurred_at.tzinfo is UTC
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"account_id": "abc"},
+        {"type": "expense"},
+        {"currency": "XYZ"},
+        {"occurred_at": datetime(2026, 12, 27)},
+    ],
+)
+def test_rejects_invalid_details(overrides: dict) -> None:
+    with pytest.raises(InvalidTransactionError):
+        make(**overrides)
+
+
+def test_change_amount_keeps_identity() -> None:
+    tx = make()
+    original_id = tx.id
+    tx.change_amount("50")
+    assert (tx.id, tx.amount) == (original_id, Decimal("50.00"))
+
+
+def test_invalid_change_leaves_amount_untouched() -> None:
+    tx = make()
+    with pytest.raises(InvalidAmountError):
+        tx.change_amount("-50")
+    assert tx.amount == Decimal("500.00")
+
+
+@pytest.mark.parametrize("name", ["id", "amount"])
+def test_attributes_cannot_be_assigned(name: str) -> None:
+    with pytest.raises(AttributeError):
+        setattr(make(), name, "1")
+
+
+def test_equality_uses_id() -> None:
+    tx = make()
+    assert tx == tx
+    assert make() != make()
