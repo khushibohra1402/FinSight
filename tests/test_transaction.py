@@ -22,6 +22,7 @@ def make(**overrides: Any) -> Transaction:
         "amount": "500",
         "currency": "inr",
         "occurred_at": datetime(2026, 12, 27, 10, 0, tzinfo=IST),
+        "description": "Old Description",
     }
     return Transaction(**(details | overrides))
 
@@ -38,6 +39,8 @@ def test_stores_time_in_utc() -> None:
         {"type": "expense"},
         {"currency": "XYZ"},
         {"occurred_at": datetime(2026, 12, 27)},
+        {"currency": None},
+        {"description": None}
     ],
 )
 def test_rejects_invalid_details(overrides: dict) -> None:
@@ -58,6 +61,11 @@ def test_invalid_change_leaves_amount_untouched() -> None:
         tx.change_amount("-50")
     assert tx.amount == Decimal("500.00")
 
+def test_invalid_change_leaves_desc_untouched() -> None:
+    tx = make()
+    with pytest.raises(InvalidTransactionError):
+        tx.change_description(None)
+    assert tx.description == "Old Description"
 
 @pytest.mark.parametrize("name", ["id", "amount"])
 def test_attributes_cannot_be_assigned(name: str) -> None:

@@ -32,12 +32,16 @@ class Transaction:
         currency: str,
         occurred_at: datetime,
         category_id: UUID | None = None,
-        description: str = "",
+        description: str | None = "",
     ) -> None:
+        if not isinstance(description,str):
+                        raise InvalidTransactionError("Description was not changed. Provide the description in correct format")
         if not isinstance(account_id, UUID):
             raise InvalidTransactionError("account_id must be a UUID")
         if not isinstance(type, TransactionType):
             raise InvalidTransactionError("type must be a TransactionType")
+        if not isinstance(currency,str):
+            raise InvalidTransactionError("currency must be a string input")
         currency = currency if currency.isupper() else currency.upper()
         if currency not in SUPPORTED_CURRENCIES:
             raise InvalidTransactionError(f"unsupported currency: {currency!r}")
@@ -88,6 +92,12 @@ class Transaction:
     def change_amount(self, new_amount: str | Decimal) -> None:
         """Correct the amount. On invalid input nothing changes."""
         self._amount = parse_amount(new_amount)
+
+    def change_description(self, new_desc: str) -> None:
+            """Correct the description. On invalid input nothing changes."""
+            if not isinstance(new_desc,str):
+                raise InvalidTransactionError("Description was not changed. Provide the description in correct format")
+            self._description=new_desc.strip()
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Transaction):
