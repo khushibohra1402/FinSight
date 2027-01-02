@@ -1,12 +1,12 @@
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
-from uuid import uuid4
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
-from finsight.domain.money import InvalidAmountError
-from finsight.domain.transaction import (
+from finsight.core.money import InvalidAmountError
+from finsight.modules.transactions.domain import (
     InvalidTransactionError,
     Transaction,
     TransactionType,
@@ -40,7 +40,7 @@ def test_stores_time_in_utc() -> None:
         {"currency": "XYZ"},
         {"occurred_at": datetime(2026, 12, 27)},
         {"currency": None},
-        {"description": None}
+        {"description": None},
     ],
 )
 def test_rejects_invalid_details(overrides: dict) -> None:
@@ -61,11 +61,13 @@ def test_invalid_change_leaves_amount_untouched() -> None:
         tx.change_amount("-50")
     assert tx.amount == Decimal("500.00")
 
+
 def test_invalid_change_leaves_desc_untouched() -> None:
     tx = make()
     with pytest.raises(InvalidTransactionError):
-        tx.change_description(None)
+        tx.change_description(None)  # type: ignore[arg-type]
     assert tx.description == "Old Description"
+
 
 @pytest.mark.parametrize("name", ["id", "amount"])
 def test_attributes_cannot_be_assigned(name: str) -> None:
@@ -77,3 +79,14 @@ def test_equality_uses_id() -> None:
     tx = make()
     assert tx == tx
     assert make() != make()
+
+
+def test_change_description_trims_spaces() -> None:
+    tx = make()
+    tx.change_description("  Groceries  ")
+    assert tx.description == "Groceries"
+
+
+@pytest.mark.parametrize("raw", ["inr", "Inr"])
+def test_currency_is_stored_in_uppercase(raw: str) -> None:
+    assert make(currency=raw).currency == "INR"

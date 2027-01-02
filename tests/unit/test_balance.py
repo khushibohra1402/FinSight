@@ -4,9 +4,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from finsight.domain.account import Account, AccountType, InvalidAccountError
-from finsight.domain.balance import BalanceError, calculate_balance, total_expenses
-from finsight.domain.transaction import Transaction, TransactionType
+from finsight.modules.accounts.domain import Account, AccountType, InvalidAccountError
+from finsight.modules.analytics.domain import (
+    BalanceError,
+    calculate_balance,
+    total_expenses,
+)
+from finsight.modules.transactions.domain import Transaction, TransactionType
 
 
 @pytest.fixture
@@ -64,6 +68,7 @@ def test_rejects_same_transaction_twice(account: Account) -> None:
 def test_rejects_blank_name() -> None:
     with pytest.raises(InvalidAccountError):
         Account(user_id=uuid4(), name="  ", type=AccountType.CASH, currency="INR")
+
 
 def test_total_expenses_ignores_income(account: Account) -> None:
     txs = [

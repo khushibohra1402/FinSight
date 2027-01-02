@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from finsight.domain.transaction import SUPPORTED_CURRENCIES
+from finsight.core.money import SUPPORTED_CURRENCIES
 
 
 class AccountType(StrEnum):

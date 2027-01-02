@@ -5,10 +5,7 @@ from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from finsight.domain.money import parse_amount
-
-# Only two-decimal currencies, because parse_amount assumes two places.
-SUPPORTED_CURRENCIES = frozenset({"INR", "USD", "EUR", "GBP"})
+from finsight.core.money import SUPPORTED_CURRENCIES, parse_amount
 
 
 class TransactionType(StrEnum):
@@ -34,13 +31,15 @@ class Transaction:
         category_id: UUID | None = None,
         description: str | None = "",
     ) -> None:
-        if not isinstance(description,str):
-                        raise InvalidTransactionError("Description was not changed. Provide the description in correct format")
+        if not isinstance(description, str):
+            raise InvalidTransactionError(
+                "Description was not changed. Provide the description in correct format"
+            )
         if not isinstance(account_id, UUID):
             raise InvalidTransactionError("account_id must be a UUID")
         if not isinstance(type, TransactionType):
             raise InvalidTransactionError("type must be a TransactionType")
-        if not isinstance(currency,str):
+        if not isinstance(currency, str):
             raise InvalidTransactionError("currency must be a string input")
         currency = currency if currency.isupper() else currency.upper()
         if currency not in SUPPORTED_CURRENCIES:
@@ -94,10 +93,12 @@ class Transaction:
         self._amount = parse_amount(new_amount)
 
     def change_description(self, new_desc: str) -> None:
-            """Correct the description. On invalid input nothing changes."""
-            if not isinstance(new_desc,str):
-                raise InvalidTransactionError("Description was not changed. Provide the description in correct format")
-            self._description=new_desc.strip()
+        """Correct the description. On invalid input nothing changes."""
+        if not isinstance(new_desc, str):
+            raise InvalidTransactionError(
+                "Description was not changed. Provide the description in correct format"
+            )
+        self._description = new_desc.strip()
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Transaction):

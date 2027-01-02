@@ -4,8 +4,8 @@ from collections.abc import Iterable, Iterator
 from decimal import Decimal
 from uuid import UUID
 
-from finsight.domain.account import Account
-from finsight.domain.transaction import Transaction, TransactionType
+from finsight.modules.accounts.domain import Account
+from finsight.modules.transactions.domain import Transaction, TransactionType
 
 
 class BalanceError(ValueError):
@@ -42,7 +42,10 @@ def calculate_balance(account: Account, transactions: Iterable[Transaction]) -> 
 def total_expenses(account: Account, transactions: Iterable[Transaction]) -> Decimal:
     """Return the sum of expenses as a non-negative amount."""
     return sum(
-        (tx.amount for tx in _checked(account, transactions)
-         if tx.type is TransactionType.EXPENSE),
+        (
+            tx.amount
+            for tx in _checked(account, transactions)
+            if tx.type is TransactionType.EXPENSE
+        ),
         Decimal("0.00"),
     )
